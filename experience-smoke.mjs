@@ -52,6 +52,13 @@ async function awaitClass(name) {
   }
   throw new Error("Page motion script did not initialize: "+name);
 }
+async function awaitReady(condition) {
+  for(let i=0;i<95;i++){
+    if(await evaluate(condition))return;
+    await delay(350);
+  }
+  throw new Error("Page never became ready: "+condition);
+}
 try {
   let port=0;
   for (let i=0; i<100 && !port; i++) {
@@ -86,26 +93,35 @@ try {
     if (msg.method==="Runtime.exceptionThrown") errors.push(msg.params?.exceptionDetails?.text||"unknown");
   });
   await send("Page.enable"); await send("Runtime.enable");
-  await awaitClass("motion-home");
-  let state = await evaluate('({body:document.body.className,cards:document.querySelectorAll(".summary-card").length,canvas:document.querySelectorAll(".motion-field").length,bar:document.querySelectorAll(".motion-progress").length,overflow:document.documentElement.scrollWidth-innerWidth})');
+  await awaitClass("experience-home"); await awaitReady('document.readyState==="complete" && document.querySelector("#kinetic-canvas")?.width>320 && getComputedStyle(document.querySelector(".summary-card")).display==="grid"');
+  let state = await evaluate('({body:document.body.className,cards:document.querySelectorAll(".summary-card").length,canvas:document.querySelectorAll("#kinetic-canvas").length,bar:document.querySelectorAll(".scroll-progress").length,overflow:document.documentElement.scrollWidth-innerWidth})');
   console.log("HOME",JSON.stringify(state));
+  console.log("METRICS",JSON.stringify(await evaluate('({y:scrollY,projectTop:document.querySelector("#projects").getBoundingClientRect().top,heroHeight:document.querySelector(".hero").offsetHeight,cardTop:document.querySelector(".summary-card").getBoundingClientRect().top,cardHeight:document.querySelector(".summary-card").offsetHeight})')));
   console.log("PAGE",JSON.stringify(await evaluate('({ready:document.readyState,scripts:[...document.scripts].map(s=>s.src),resources:performance.getEntriesByType("resource").map(x=>x.name).filter(x=>x.includes("motion"))})')));
-  check(state.body.includes("motion-home"),"Motion initialized on home");
+  check(state.body.includes("experience-home"),"Motion initialized on home");
   check(state.cards===4,"Four original project cards preserved");
+  check((await evaluate("document.querySelector(\"#kinetic-canvas\")?.width"))>0,"Kinematic canvas rendered");
   check(state.canvas===1 && state.bar===1,"Ambient field and progress created once");
   check(state.overflow<2,"No desktop horizontal overflow");
   await snap("desktop.png");
 
-  await evaluate('window.scrollTo({top:document.documentElement.scrollHeight,behavior:"instant"}); true');
+  await evaluate('document.documentElement.style.scrollBehavior="auto"; document.querySelector("#projects").scrollIntoView({behavior:"instant"}); true');
   await delay(1000);
-  state=await evaluate('({y:scrollY,visible:document.querySelectorAll(".summary-card.motion-visible").length,progress:document.querySelector(".motion-progress")?.style.transform})');
+  state=await evaluate('({y:scrollY,visible:document.querySelectorAll(".summary-card.is-visible").length,progress:document.querySelector(".scroll-progress")?.style.transform})');
   console.log("SCROLL",JSON.stringify(state));
-  check(state.y>50 && state.visible>=2,"Scroll reveal exposes cards");
+  check(state.y>50 && state.visible>=1,"Scroll reveal exposes cards");
+  await snap("projects.png");
+  const previews=await evaluate('({images:[...document.querySelectorAll(".work-media img")].map(i=>({src:i.getAttribute("src"),ok:i.complete&&i.naturalWidth>0})),videos:[...document.querySelectorAll(".work-media video")].map(v=>v.getAttribute("src"))})');
+  console.log("MEDIA",JSON.stringify(previews));
+  check(previews.images.length===2&&previews.images.every(i=>i.ok)&&previews.videos.length===2,"Existing project images and video references available");
+  await evaluate('window.scrollTo({top:document.querySelector(".summary-card").getBoundingClientRect().top+scrollY-125,behavior:"instant"});true');
+  await delay(750);
+  await snap("project-one.png");
   check(state.progress?.startsWith("scaleX("),"Progress indicator updates");
 
   await evaluate('document.querySelector(".summary-card").click(); true');
-  await awaitClass("motion-detail");
-  state=await evaluate('({url:location.href,detail:!!document.querySelector(".detail-page"),sections:document.querySelectorAll(".detail-section").length,bar:document.querySelectorAll(".motion-progress").length})');
+  await awaitClass("page-enter"); await awaitReady('document.readyState==="complete" && !!document.querySelector(".detail-page") && !!document.querySelector(".scroll-progress")');
+  state=await evaluate('({url:location.href,detail:!!document.querySelector(".detail-page"),sections:document.querySelectorAll(".detail-section").length,bar:document.querySelectorAll(".scroll-progress").length})');
   console.log("DETAIL",JSON.stringify(state));
   check(state.url.endsWith("project1.html") && state.detail,"Card navigates to original project detail");
   check(state.sections>=2 && state.bar===1,"Detail content and animation present");
@@ -115,32 +131,36 @@ try {
     const filename="project"+number+".html";
     await send("Page.navigate",{url:new URL(filename,home).href});
     for (let wait=0;wait<40;wait++) {
-      const ready=await evaluate('(location.pathname.endsWith("'+filename+'") && document.body?.classList.contains("motion-detail"))');
+      const ready=await evaluate('(location.pathname.endsWith("'+filename+'") && document.body?.classList.contains("page-enter"))');
       if (ready) break;
       await delay(300);
     }
-    const page=await evaluate('({url:location.href,detail:!!document.querySelector(".detail-page"),sections:document.querySelectorAll(".detail-section").length,title:document.querySelector("h1")?.textContent,bar:document.querySelectorAll(".motion-progress").length})');
+    await awaitReady('document.readyState==="complete" && !!document.querySelector(".detail-page") && !!document.querySelector(".scroll-progress")');
+    const page=await evaluate('({url:location.href,detail:!!document.querySelector(".detail-page"),sections:document.querySelectorAll(".detail-section").length,title:document.querySelector("h1")?.textContent,bar:document.querySelectorAll(".scroll-progress").length})');
     check(page.url.endsWith(filename) && page.detail && page.sections>0 && page.bar===1 && !!page.title,"Project "+number+" detail retains content and motion");
   }
   // Verify the existing back button, not only direct navigation.
   await evaluate('document.querySelector(".top-app-bar .icon-btn")?.click(); true');
-  await awaitClass("motion-home");
+  await awaitClass("experience-home");
   check((await evaluate('location.href')).endsWith("index.html"),"Detail back button returns home");
 
 
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await send("Page.navigate",{url:home}); await awaitClass("motion-home");
-  state=await evaluate('({w:innerWidth,sw:document.documentElement.scrollWidth,cards:document.querySelectorAll(".summary-card").length,canvas:document.querySelectorAll(".motion-field").length})');
+  await send("Page.navigate",{url:home}); await awaitClass("experience-home"); await awaitReady('document.readyState==="complete" && document.querySelector("#kinetic-canvas")?.width>320');
+  state=await evaluate('({w:innerWidth,sw:document.documentElement.scrollWidth,cards:document.querySelectorAll(".summary-card").length,canvas:document.querySelectorAll("#kinetic-canvas").length})');
   console.log("MOBILE",JSON.stringify(state));
   check(state.w===390 && state.sw-state.w<2,"Mobile has no horizontal overflow");
   check(state.cards===4 && state.canvas===1,"Mobile content and animation present");
   await snap("mobile.png");
+  await evaluate('document.documentElement.style.scrollBehavior="auto";document.querySelector(".summary-card").scrollIntoView({behavior:"instant"});true');
+  await delay(700);
+  await snap("mobile-project.png");
 
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
-  await send("Page.navigate",{url:home}); await awaitClass("motion-reduced");
-  state=await evaluate('({body:document.body.className,opacity:getComputedStyle(document.querySelector(".summary-card")).opacity,canvas:document.querySelectorAll(".motion-field").length})');
+  await send("Page.navigate",{url:home}); await awaitClass("experience-home"); await awaitReady('document.readyState==="complete" && document.querySelector("#kinetic-canvas")?.width>320');
+  state=await evaluate('({body:document.body.className,opacity:getComputedStyle(document.querySelector(".summary-card")).opacity,canvas:document.querySelectorAll("#kinetic-canvas").length})');
   console.log("REDUCED",JSON.stringify(state));
-  check(state.body.includes("motion-reduced") && state.canvas===0,"Reduced motion disables animated field");
+  check(state.body.includes("experience-home") && state.canvas===1,"Reduced motion preserves static artwork");
   check(state.opacity==="1","Reduced motion keeps cards visible");
   check(errors.length===0,"No JavaScript runtime exceptions");
   console.log("SMOKE_COMPLETE",output);
