@@ -275,6 +275,95 @@ body:not(.experience-home).page-enter{animation:caseEnter .65s var(--easing) bot
  .hero-identity{align-items:flex-start;}
  .outro-main h2{font-size:23vw;}
 }
+
+/* Cursor alignment / rendering correction: positioning and sizing are separate. */
+@media (hover:hover) and (pointer:fine) {
+  .experience-home .custom-cursor {
+    position:fixed;
+    inset:0 auto auto 0;
+    display:block;
+    width:0;
+    height:0;
+    left:0;
+    top:0;
+    overflow:visible;
+    border-radius:0;
+    background:none;
+    box-shadow:none;
+    scale:none;
+    transform:translate3d(var(--cursor-x,-100px),var(--cursor-y,-100px),0);
+    opacity:0;
+    transition:opacity .13s ease;
+    pointer-events:none;
+    z-index:1100;
+    will-change:transform;
+  }
+  .experience-home .custom-cursor.is-active { opacity:1; }
+  .experience-home .custom-cursor::before {
+    content:"";
+    position:absolute;
+    left:0;
+    top:0;
+    width:76px;
+    height:76px;
+    border-radius:50%;
+    background:var(--lime);
+    box-shadow:0 0 0 1px rgba(228,255,154,.45), 0 0 23px rgba(213,255,93,.23);
+    transform:translate(-50%,-50%) scale(.25);
+    transform-origin:center;
+    transition:transform .28s var(--easing),box-shadow .28s ease;
+  }
+  .experience-home .custom-cursor.is-view::before {
+    transform:translate(-50%,-50%) scale(1);
+    box-shadow:0 0 0 1px rgba(228,255,154,.65), 0 0 35px rgba(213,255,93,.24);
+  }
+  .experience-home .custom-cursor span {
+    position:absolute;
+    top:0;
+    left:0;
+    transform:translate(-50%,-50%);
+    font:600 12px/1.2 'Noto Sans SC',sans-serif;
+    white-space:nowrap;
+    color:var(--ink);
+    opacity:0;
+    transition:opacity .15s ease;
+  }
+  .experience-home .custom-cursor.is-view span { opacity:1; }
+  .experience-home.cursor-enhanced,
+  .experience-home.cursor-enhanced * { cursor:none!important; }
+}
+/* Chinese first for navigation/actions; English remains on editorial headings. */
+.experience-home .nav-center { font-family:'Noto Sans SC',sans-serif;letter-spacing:.055em; }
+.experience-home .nav-actions>a,
+.experience-home .primary-action,
+.experience-home .hero-actions-note,
+.experience-home .scroll-directive,
+.experience-home .outro-back,
+.experience-home .work-view-chip,
+.experience-home .work-copy-top,
+.experience-home .section-side,
+.experience-home .section-count,
+.experience-home .outro-kicker {
+  font-family:'Noto Sans SC',sans-serif;
+  letter-spacing:.035em;
+}
+.experience-home .hero-topline,
+.experience-home .hero-overline,
+.experience-home .art-top,
+.experience-home .art-bottom,
+.experience-home .art-center-label,
+.experience-home .work-visual-tag,
+.experience-home .outro-top,
+.experience-home .outro-bottom {letter-spacing:.045em;}
+.experience-home .nav-actions>a:not(.nav-cta){font-size:12px;}
+.experience-home .primary-action {font-size:14px;}
+.experience-home .work-view-chip {font-size:12px;}
+.experience-home .hero-actions-note {font-size:11px;}
+@media(max-width:760px){
+  .experience-home .hero-actions-note {font-size:10px;}
+  .experience-home .art-top,.experience-home .art-bottom{font-size:9px;}
+  .experience-home .work-view-chip{font-size:11px;}
+}
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto;}
  .transition-curtain,.custom-cursor{display:none!important;}

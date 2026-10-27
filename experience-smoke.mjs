@@ -103,6 +103,22 @@ try {
   check((await evaluate("document.querySelector(\"#kinetic-canvas\")?.width"))>0,"Kinematic canvas rendered");
   check(state.canvas===1 && state.bar===1,"Ambient field and progress created once");
   check(state.overflow<2,"No desktop horizontal overflow");
+
+  // Regression: custom cursor center must coincide with actual mouse coordinates,
+  // including the smaller default dot and enlarged project-hover state.
+  const exactPointer = await evaluate('matchMedia("(hover:hover) and (pointer:fine)").matches');
+  console.log("POINTER_CAPABILITY",exactPointer);
+  if(exactPointer) {
+    for(const point of [[310,350],[830,460]]) {
+      await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:point[0],y:point[1]});
+      await delay(85);
+      const position=await evaluate('(()=>{const e=document.querySelector(".custom-cursor"),r=e.getBoundingClientRect();return {x:r.left,y:r.top,active:e.classList.contains("is-active"),visible:getComputedStyle(e).opacity,custom:document.body.classList.contains("cursor-enhanced"),native:getComputedStyle(document.body).cursor};})()');
+      console.log("CURSOR",JSON.stringify({point,position}));
+      check(Math.abs(position.x-point[0])<1&&Math.abs(position.y-point[1])<1,"Cursor hotspot matches pointer at "+point.join(","));
+      check(position.active&&position.custom&&position.native==="none","Custom cursor displayed without duplicate system pointer");
+    }
+  }
+  check((await evaluate('document.querySelector(".nav-actions").textContent')).includes("作品"),"Primary navigation is Chinese");
   await snap("desktop.png");
 
   await evaluate('document.documentElement.style.scrollBehavior="auto"; document.querySelector("#projects").scrollIntoView({behavior:"instant"}); true');
@@ -116,6 +132,16 @@ try {
   check(previews.images.length===2&&previews.images.every(i=>i.ok)&&previews.videos.length===2,"Existing project images and video references available");
   await evaluate('window.scrollTo({top:document.querySelector(".summary-card").getBoundingClientRect().top+scrollY-125,behavior:"instant"});true');
   await delay(750);
+
+  if(exactPointer) {
+    const visual=await evaluate('(()=>{const r=document.querySelector(".summary-card .work-visual").getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5};})()');
+    await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:visual.x,y:visual.y});
+    await delay(90);
+    const hoverCursor=await evaluate('(()=>{const e=document.querySelector(".custom-cursor"),r=e.getBoundingClientRect();return {x:r.left,y:r.top,view:e.classList.contains("is-view"),label:e.textContent.trim(),font:getComputedStyle(e.querySelector("span")).fontFamily};})()');
+    console.log("HOVER_CURSOR",JSON.stringify({visual,hoverCursor}));
+    check(hoverCursor.view&&hoverCursor.label==="查看","Project hover circle displays Chinese action");
+    check(Math.abs(hoverCursor.x-visual.x)<1&&Math.abs(hoverCursor.y-visual.y)<1,"Enlarged hover circle remains exactly centered");
+  }
   await snap("project-one.png");
   check(state.progress?.startsWith("scaleX("),"Progress indicator updates");
 

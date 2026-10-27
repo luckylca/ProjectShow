@@ -129,24 +129,27 @@
     }
     const cursor=document.querySelector(".custom-cursor");
     if(cursor) {
-      let mx=-100,my=-100,cx=-100,cy=-100,active=false,over=false;
-      const observe=()=> {
-        const speed=.23;
-        cx=lerp(cx,mx,speed);cy=lerp(cy,my,speed);
-        cursor.style.transform="translate3d("+(cx-38).toFixed(1)+"px,"+(cy-38).toFixed(1)+"px,0)";
-        cursor.classList.toggle("is-active",active);
-        cursor.classList.toggle("is-view",over);
-        requestAnimationFrame(observe);
+      // Cursor position is absolute viewport coordinates, not a delayed follower:
+      // avoids apparent offset and double cursors when a card gets highlighted.
+      const hideCursor=()=>{
+        cursor.classList.remove("is-active","is-view");
+        body.classList.remove("cursor-enhanced");
       };
       document.addEventListener("pointermove",e=>{
-        mx=e.clientX;my=e.clientY;
-        active=true;
-        over=!!e.target.closest(".summary-card");
+        if(e.pointerType!=="mouse" && e.pointerType!=="pen")return;
+        cursor.style.setProperty("--cursor-x",e.clientX+"px");
+        cursor.style.setProperty("--cursor-y",e.clientY+"px");
+        cursor.classList.add("is-active");
+        cursor.classList.toggle("is-view",!!e.target.closest(".summary-card"));
+        body.classList.add("cursor-enhanced");
       },{passive:true});
       document.addEventListener("pointerout",e=>{
-        if(!e.relatedTarget)active=false;
+        if(!e.relatedTarget)hideCursor();
       },{passive:true});
-      observe();
+      window.addEventListener("blur",hideCursor);
+      document.addEventListener("visibilitychange",()=>{
+        if(document.hidden)hideCursor();
+      });
     }
     document.querySelectorAll(".magnetic").forEach(node=>{
       node.addEventListener("pointermove",e=>{
