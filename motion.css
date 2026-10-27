@@ -1,0 +1,364 @@
+/*
+ * ProjectShow motion layer
+ * Animation techniques adapted for a technical portfolio:
+ * progressive reveals, pointer-reactive lighting, restrained 3D tilt,
+ * scroll progress, and short route transitions. No external runtime.
+ */
+:root {
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+.motion-progress {
+  position: fixed;
+  z-index: 1000;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--md-primary), var(--md-tertiary));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--md-primary) 42%, transparent);
+  will-change: transform;
+}
+
+body.motion-enabled .top-app-bar {
+  transition: background-color .3s ease, box-shadow .3s ease;
+}
+
+body.motion-enabled.motion-detail .top-app-bar {
+  background-color: color-mix(in srgb, var(--md-surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--md-outline-variant) 70%, transparent);
+}
+
+body.motion-enabled.motion-home .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+body.motion-enabled.motion-home .hero::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -22%;
+  pointer-events: none;
+  opacity: .88;
+  translate: 0 var(--motion-parallax-y, 0px);
+  background:
+    radial-gradient(ellipse at var(--motion-pointer-x, 50%) var(--motion-pointer-y, 42%),
+      color-mix(in srgb, var(--md-primary-container) 82%, transparent) 0%, transparent 47%),
+    radial-gradient(ellipse at 84% 18%,
+      color-mix(in srgb, var(--md-tertiary-container) 76%, transparent) 0%, transparent 42%),
+    radial-gradient(ellipse at 12% 92%,
+      color-mix(in srgb, var(--md-secondary-container) 72%, transparent) 0%, transparent 40%);
+  animation: motionAmbient 17s ease-in-out infinite alternate;
+}
+
+body.motion-enabled.motion-home .hero::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  opacity: .16;
+  translate: 0 var(--motion-grid-parallax-y, 0px);
+  background-image:
+    linear-gradient(rgba(255,255,255,.34) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.34) 1px, transparent 1px);
+  background-size: 38px 38px;
+  -webkit-mask-image: linear-gradient(135deg, rgba(0,0,0,.48), transparent 72%);
+  mask-image: linear-gradient(135deg, rgba(0,0,0,.48), transparent 72%);
+}
+
+body.motion-enabled.motion-home .hero > :not(.motion-field) {
+  position: relative;
+  z-index: 1;
+}
+
+body.motion-enabled.motion-home .hero > .motion-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .72;
+  mix-blend-mode: multiply;
+}
+
+body.motion-enabled.motion-home .hero-avatar {
+  animation: motionPop .8s var(--motion-ease) both;
+  transition: transform .55s var(--motion-ease), box-shadow .55s var(--motion-ease);
+}
+
+body.motion-enabled.motion-home .hero-avatar:hover {
+  transform: translateY(-4px) rotate(-4deg) scale(1.035);
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--md-primary) 26%, transparent);
+}
+
+body.motion-enabled.motion-home .hero-name {
+  animation: motionRise .72s .07s var(--motion-ease) both;
+}
+
+body.motion-enabled.motion-home .hero-subtitle {
+  animation: motionRise .72s .15s var(--motion-ease) both;
+}
+
+body.motion-enabled.motion-home .hero-tags .hero-tag {
+  animation: motionRise .58s var(--motion-ease) both;
+  animation-delay: calc(240ms + var(--motion-delay, 0ms));
+  transition: transform .3s var(--motion-ease), box-shadow .3s ease, background-color .3s ease;
+}
+
+body.motion-enabled.motion-home .hero-tags .hero-tag:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 16px color-mix(in srgb, var(--md-primary) 15%, transparent);
+}
+
+body.motion-enabled .motion-reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0) scale(.99);
+  transition:
+    opacity .72s var(--motion-ease),
+    transform .82s var(--motion-ease);
+  transition-delay: var(--motion-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+body.motion-enabled .motion-reveal.motion-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+body.motion-enabled.motion-home .section-title::before {
+  transform: translateY(-50%) scaleY(.45);
+  transition: transform .65s var(--motion-ease);
+}
+
+body.motion-enabled.motion-home .section-title.motion-visible::before {
+  transform: translateY(-50%) scaleY(1);
+}
+
+body.motion-enabled.motion-home .summary-card.motion-reveal {
+  animation: none;
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(.985);
+  transform-style: preserve-3d;
+  transition:
+    opacity .72s var(--motion-ease),
+    transform .58s var(--motion-ease),
+    box-shadow .42s var(--motion-ease);
+  transition-delay: var(--motion-delay, 0ms);
+}
+
+body.motion-enabled.motion-home .summary-card.motion-reveal.motion-visible {
+  opacity: 1;
+  transform:
+    perspective(1100px)
+    rotateX(var(--motion-tilt-x, 0deg))
+    rotateY(var(--motion-tilt-y, 0deg))
+    translate3d(0, 0, 0)
+    scale(1);
+}
+
+body.motion-enabled.motion-home .summary-card.motion-reveal.motion-visible:hover {
+  transform:
+    perspective(1100px)
+    rotateX(var(--motion-tilt-x, 0deg))
+    rotateY(var(--motion-tilt-y, 0deg))
+    translate3d(0, -5px, 0)
+    scale(1.008);
+}
+
+body.motion-enabled.motion-home .summary-card::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--motion-spot-x, 50%) var(--motion-spot-y, 50%),
+    color-mix(in srgb, var(--md-primary-container) 55%, transparent),
+    transparent 52%
+  );
+  transition: opacity .35s ease;
+}
+
+body.motion-enabled.motion-home .summary-card:hover::before,
+body.motion-enabled.motion-home .summary-card:focus-visible::before {
+  opacity: .8;
+}
+
+body.motion-enabled.motion-home .summary-card > :not(.ripple) {
+  position: relative;
+  z-index: 1;
+}
+
+body.motion-enabled.motion-home .summary-card > .ripple {
+  position: absolute;
+  z-index: 2;
+}
+
+body.motion-enabled.motion-home .summary-card-icon {
+  transition: transform .38s var(--motion-ease), background-color .3s ease;
+}
+
+body.motion-enabled.motion-home .summary-card:hover .summary-card-icon {
+  transform: translateY(-1px) rotate(-6deg) scale(1.06);
+  background-color: rgba(255,255,255,.28);
+}
+
+body.motion-enabled.motion-home .summary-card-footer .material-icons-round {
+  transition: transform .35s var(--motion-ease);
+}
+
+body.motion-enabled.motion-home .summary-card:hover .summary-card-footer .material-icons-round {
+  transform: translateX(4px);
+}
+
+body.motion-enabled.motion-detail .detail-hero-icon {
+  transition: transform .42s var(--motion-ease);
+}
+
+body.motion-enabled.motion-detail .detail-hero:hover .detail-hero-icon {
+  transform: translateY(-2px) rotate(-3deg);
+}
+
+body.motion-enabled .top-app-bar .icon-btn {
+  transition: background-color .25s ease, transform .28s var(--motion-ease);
+}
+
+body.motion-enabled .top-app-bar .icon-btn:hover {
+  transform: translate3d(var(--motion-magnet-x, 0px), var(--motion-magnet-y, 0px), 0) scale(1.04);
+}
+
+body.motion-enabled .fab {
+  transition: box-shadow .3s ease, transform .35s var(--motion-ease), opacity .3s ease;
+}
+
+body.motion-enabled .fab:hover {
+  transform: translateY(-3px) scale(1.055);
+}
+
+body.motion-enabled.motion-detail .detail-hero,
+body.motion-enabled.motion-detail .detail-section {
+  transition:
+    box-shadow .38s var(--motion-ease),
+    border-color .38s ease;
+}
+
+body.motion-enabled.motion-detail .detail-section-title .material-icons-round {
+  display: inline-block;
+  transition: transform .35s var(--motion-ease);
+}
+
+body.motion-enabled.motion-detail .detail-section:hover .detail-section-title .material-icons-round {
+  transform: translateY(-2px) rotate(-5deg);
+}
+
+body.motion-enabled.motion-detail .detail-table tbody tr {
+  transition: background-color .22s ease, transform .22s var(--motion-ease);
+}
+
+body.motion-enabled.motion-detail .detail-table tbody tr:hover {
+  transform: translateX(3px);
+}
+
+body.motion-enabled.motion-leaving .hero,
+body.motion-enabled.motion-leaving .projects-section,
+body.motion-enabled.motion-leaving .detail-page,
+body.motion-enabled.motion-leaving .footer {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  transition: opacity .17s ease, transform .17s ease;
+}
+
+body.motion-enabled.motion-leaving .fab {
+  opacity: 0 !important;
+  transition: opacity .12s ease;
+}
+
+@keyframes motionRise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes motionPop {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.92) rotate(-4deg); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(0); }
+}
+
+@keyframes motionAmbient {
+  from { transform: translate3d(-1%, 1%, 0) scale(1); }
+  to { transform: translate3d(1%, -1%, 0) scale(1.035); }
+}
+
+@media (hover: none), (pointer: coarse) {
+  body.motion-enabled.motion-home .hero::before {
+    background-position: center;
+    animation-duration: 24s;
+  }
+  body.motion-enabled.motion-home .summary-card.motion-reveal.motion-visible:hover {
+    transform: translate3d(0, -3px, 0) scale(1);
+  }
+}
+
+
+/* Card sheen and section focus feedback; subtle enough for a technical portfolio. */
+body.motion-enabled.motion-home .summary-card::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(108deg, transparent 29%, rgba(255,255,255,.27) 43%, rgba(255,255,255,.06) 52%, transparent 65%);
+  transform: translate3d(-120%,0,0);
+}
+body.motion-enabled.motion-home .summary-card:hover::after,
+body.motion-enabled.motion-home .summary-card:focus-visible::after {
+  opacity: 1;
+  animation: motionCardSweep .72s var(--motion-ease) forwards;
+}
+body.motion-enabled.motion-detail .detail-hero-title,
+body.motion-enabled.motion-detail .detail-section-title {
+  text-wrap: balance;
+}
+body.motion-enabled.motion-detail .detail-section:focus-within {
+  border-color: color-mix(in srgb, var(--md-primary) 35%, var(--md-outline-variant));
+}
+@keyframes motionCardSweep {
+  from { transform: translate3d(-120%,0,0); }
+  to { transform: translate3d(120%,0,0); }
+}
+@media (hover: none) {
+  body.motion-enabled.motion-home .summary-card:hover::after { animation: none; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .motion-progress { display: none !important; }
+  .page-enter,
+  .summary-card,
+  body.motion-enabled *,
+  body.motion-enabled *::before,
+  body.motion-enabled *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .summary-card { opacity: 1 !important; transform: none !important; }
+  body.motion-enabled .motion-reveal,
+  body.motion-enabled .motion-reveal.motion-visible,
+  body.motion-enabled.motion-home .summary-card.motion-reveal,
+  body.motion-enabled.motion-home .summary-card.motion-reveal.motion-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
