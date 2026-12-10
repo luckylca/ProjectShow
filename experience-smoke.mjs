@@ -1,198 +1,189 @@
-// ProjectShow smoke tests: Node 24 + installed Chrome, no npm dependencies.
-// Usage: node motion-smoke.mjs
-import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { promises as fs } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+// Node.js 22+ and installed Chrome. No npm dependencies.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { promises as fs, createReadStream } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve, sep, extname } from 'node:path';
 
-const home = pathToFileURL(resolve(import.meta.dirname, "index.html")).href;
-const browser = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const base = "projectshow-smoke-" + process.pid + "-" + Date.now();
-const profile = join(tmpdir(), base + "-profile");
-const output = join(tmpdir(), base + "-screenshots");
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-await fs.mkdir(profile, { recursive: true });
-await fs.mkdir(output, { recursive: true });
-
-const chrome = spawn(browser, [
-  "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-extensions",
-  "--no-first-run", "--disable-background-networking", "--window-size=1440,1000",
-  "--remote-debugging-port=0", "--remote-allow-origins=*",
-  "--user-data-dir=" + profile, home
-], { stdio: "ignore" });
+const root = import.meta.dirname;
+const scratch = await fs.mkdtemp(join(tmpdir(), 'projectshow-swiss-'));
+const output = process.env.SCREENSHOT_DIR || join(scratch, 'screenshots');
+const downloads = join(scratch, 'downloads');
+await Promise.all([fs.mkdir(output, { recursive: true }), fs.mkdir(downloads)]);
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.md': 'text/markdown; charset=utf-8' };
+const server = createServer(async (req, res) => {
+  try {
+    const path = resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/\/$/, '/index.html'));
+    if (!path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+    const stat = await fs.stat(path);
+    const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start = range ? Number(range[1]) : 0;
+    const end = range && range[2] ? Math.min(Number(range[2]), stat.size - 1) : stat.size - 1;
+    const headers = { 'Content-Type': mime[extname(path)] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 };
+    if (range) headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === 'HEAD') { res.end(); return; }
+    createReadStream(path, { start, end }).pipe(res);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const chrome = spawn(process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', [
+  '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-extensions', '--no-first-run',
+  '--disable-background-networking', '--remote-debugging-port=0', '--remote-allow-origins=*',
+  '--user-data-dir=' + join(scratch, 'profile'), '--window-size=1440,1000', base
+], { stdio: 'ignore', windowsHide: true });
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let ws, seq = 0;
 const pending = new Map();
 const errors = [];
-const check = (ok, description) => { assert.ok(ok, description); console.log("PASS", description); };
-async function send(method, params={}) {
+function check(ok, label) { assert.ok(ok, label); console.log('PASS', label); }
+function send(method, params = {}) {
   const id = ++seq;
   return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => { pending.delete(id); reject(new Error("CDP timeout: " + method)); }, 10000);
-    pending.set(id, { resolve, reject, timeout });
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 15000);
+    pending.set(id, { resolve, reject, timer });
     ws.send(JSON.stringify({ id, method, params }));
   });
 }
 async function evaluate(expression) {
-  const response = await send("Runtime.evaluate", { expression, returnByValue:true, awaitPromise:true });
-  if (response.exceptionDetails) throw new Error(response.exceptionDetails.text);
+  const response = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (response.exceptionDetails) throw new Error(JSON.stringify(response.exceptionDetails));
   return response.result?.value;
 }
-async function snap(name) {
-  const data = (await send("Page.captureScreenshot", { format:"png", captureBeyondViewport:false })).data;
+async function until(fn, label) {
+  for (let i = 0; i < 80; i++) { if (await fn()) return; await delay(100); }
+  throw new Error('Timed out: ' + label);
+}
+async function go(page) {
+  await send('Page.navigate', { url: base + page });
+  await until(() => evaluate(`location.href === ${JSON.stringify(base + page)} && document.readyState !== 'loading' && document.documentElement.classList.contains('js-ready')`), 'page ready: ' + page);
+}
+async function viewport(width, height) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+  await delay(100);
+}
+async function click(selector) {
+  const box = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.scrollIntoView({block:'center',behavior:'instant'}); const r=el.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...box });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...box });
+}
+async function key(key, code = key) {
+  const windowsVirtualKeyCode = { Escape: 27, Tab: 9, Enter: 13 }[key] || 0;
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode, nativeVirtualKeyCode: windowsVirtualKeyCode });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode, nativeVirtualKeyCode: windowsVirtualKeyCode });
+}
+async function screenshot(name, full = true) {
+  await evaluate("document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))");
+  const { cssContentSize } = await send('Page.getLayoutMetrics');
+  const params = { format: 'png', captureBeyondViewport: full };
+  if (full) params.clip = { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height, scale: 1 };
+  const result = await send('Page.captureScreenshot', params);
   const path = join(output, name);
-  await fs.writeFile(path, Buffer.from(data, "base64"));
-  console.log("SCREENSHOT", path);
-}
-async function awaitClass(name) {
-  for (let i=0;i<45;i++) {
-    if (await evaluate('document.body?.classList.contains("'+name+'")')) return;
-    await delay(300);
-  }
-  throw new Error("Page motion script did not initialize: "+name);
-}
-async function awaitReady(condition) {
-  for(let i=0;i<95;i++){
-    if(await evaluate(condition))return;
-    await delay(350);
-  }
-  throw new Error("Page never became ready: "+condition);
+  await fs.writeFile(path, Buffer.from(result.data, 'base64'));
+  console.log('SCREENSHOT', path);
 }
 try {
-  let port=0;
-  for (let i=0; i<100 && !port; i++) {
-    try {
-      port = Number((await fs.readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0]);
-    } catch { await delay(100); }
-    if (chrome.exitCode !== null) throw new Error("Chrome exited");
-  }
-  if (!port) throw new Error("Chrome debugger unavailable");
-  let target;
-  for (let i=0;i<40 && !target;i++) {
-    try {
-      const targets = await (await fetch("http://127.0.0.1:"+port+"/json")).json();
-      target = targets.find(x=>x.type==="page");
-    } catch { await delay(100); }
-  }
-  if (!target) throw new Error("Chrome tab unavailable");
-  ws = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve,reject)=>{
-    ws.addEventListener("open",resolve,{once:true});
-    ws.addEventListener("error",reject,{once:true});
+  let port;
+  await until(async () => {
+    try { port = Number((await fs.readFile(join(scratch, 'profile', 'DevToolsActivePort'), 'utf8')).split('\n')[0]); return !!port; }
+    catch { if (chrome.exitCode !== null) throw new Error('Chrome exited'); return false; }
+  }, 'Chrome startup');
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+  ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', reject, { once: true }); });
+  ws.addEventListener('message', event => {
+    const msg = JSON.parse(event.data);
+    const call = pending.get(msg.id);
+    if (call) { clearTimeout(call.timer); pending.delete(msg.id); if (msg.error) call.reject(new Error(JSON.stringify(msg.error))); else call.resolve(msg.result); }
+    if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.text);
   });
-  ws.addEventListener("message", (event) => {
-    const msg=JSON.parse(event.data);
-    if (pending.has(msg.id)) {
-      const call=pending.get(msg.id);
-      clearTimeout(call.timeout);
-      pending.delete(msg.id);
-      if (msg.error) call.reject(new Error(JSON.stringify(msg.error)));
-      else call.resolve(msg.result);
-    }
-    if (msg.method==="Runtime.exceptionThrown") errors.push(msg.params?.exceptionDetails?.text||"unknown");
-  });
-  await send("Page.enable"); await send("Runtime.enable");
-  await awaitClass("experience-home"); await awaitReady('document.readyState==="complete" && document.querySelector("#kinetic-canvas")?.width>320 && getComputedStyle(document.querySelector(".summary-card")).display==="grid"');
-  let state = await evaluate('({body:document.body.className,cards:document.querySelectorAll(".summary-card").length,canvas:document.querySelectorAll("#kinetic-canvas").length,bar:document.querySelectorAll(".scroll-progress").length,overflow:document.documentElement.scrollWidth-innerWidth})');
-  console.log("HOME",JSON.stringify(state));
-  console.log("METRICS",JSON.stringify(await evaluate('({y:scrollY,projectTop:document.querySelector("#projects").getBoundingClientRect().top,heroHeight:document.querySelector(".hero").offsetHeight,cardTop:document.querySelector(".summary-card").getBoundingClientRect().top,cardHeight:document.querySelector(".summary-card").offsetHeight})')));
-  console.log("PAGE",JSON.stringify(await evaluate('({ready:document.readyState,scripts:[...document.scripts].map(s=>s.src),resources:performance.getEntriesByType("resource").map(x=>x.name).filter(x=>x.includes("motion"))})')));
-  check(state.body.includes("experience-home"),"Motion initialized on home");
-  check(state.cards===4,"Four original project cards preserved");
-  check((await evaluate("document.querySelector(\"#kinetic-canvas\")?.width"))>0,"Kinematic canvas rendered");
-  check(state.canvas===1 && state.bar===1,"Ambient field and progress created once");
-  check(state.overflow<2,"No desktop horizontal overflow");
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  await go('index.html');
+  await viewport(1440, 1000);
+  check(await evaluate("document.querySelectorAll('.project-row').length === 4 && document.querySelectorAll('.document-row').length === 4"), 'four real projects and four documents render');
+  for (const [filter, expected] of [['embedded', 2], ['robotics', 2], ['vision', 1], ['all', 4]]) {
+    await click(`[data-filter-group="projects"] [data-filter="${filter}"]`);
+    check(await evaluate(`document.querySelectorAll('.project-row:not([hidden])').length === ${expected} && document.getElementById('project-count').textContent.startsWith('${String(expected).padStart(2,'0')}')`), `project filter ${filter} updates rows and count`);
+  }
+  await click('[data-filter-group="documents"] [data-filter="MD"]');
+  check(await evaluate("document.querySelectorAll('.document-row:not([hidden])').length === 4"), 'document format filter retains all Markdown notes');
+  await evaluate("scrollTo({top:0,behavior:'instant'})");
+  await screenshot('portfolio-desktop.png');
 
-  // Regression: custom cursor center must coincide with actual mouse coordinates,
-  // including the smaller default dot and enlarged project-hover state.
-  const exactPointer = await evaluate('matchMedia("(hover:hover) and (pointer:fine)").matches');
-  console.log("POINTER_CAPABILITY",exactPointer);
-  if(exactPointer) {
-    for(const point of [[310,350],[830,460]]) {
-      await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:point[0],y:point[1]});
-      await delay(85);
-      const position=await evaluate('(()=>{const e=document.querySelector(".custom-cursor"),r=e.getBoundingClientRect();return {x:r.left,y:r.top,active:e.classList.contains("is-active"),visible:getComputedStyle(e).opacity,custom:document.body.classList.contains("cursor-enhanced"),native:getComputedStyle(document.body).cursor};})()');
-      console.log("CURSOR",JSON.stringify({point,position}));
-      check(Math.abs(position.x-point[0])<1&&Math.abs(position.y-point[1])<1,"Cursor hotspot matches pointer at "+point.join(","));
-      check(position.active&&position.custom&&position.native==="none","Custom cursor displayed without duplicate system pointer");
+  for (let id = 1; id <= 4; id++) {
+    await click(`[data-document="${id}"]`);
+    check(await evaluate(`document.querySelector('dialog').open && document.getElementById('preview-project').getAttribute('href').endsWith('project${id}.html') && document.getElementById('preview-download').hasAttribute('download')`), `document ${id} opens with correct reading and download links`);
+    check(await evaluate("document.activeElement.closest('dialog') !== null"), 'native dialog moves focus inside');
+    if (id === 1) {
+      for (let tab = 0; tab < 5; tab++) {
+        await key('Tab');
+        check(await evaluate("document.activeElement === document.body || document.activeElement.closest('dialog') !== null"), 'Tab cannot reach background controls while modal is open');
+      }
+      await screenshot('portfolio-document-preview.png', false);
+      await click('#preview-download');
+      await until(async () => (await fs.readdir(downloads)).some(f => f.endsWith('.md')), 'Markdown download');
+      const downloaded = (await fs.readdir(downloads)).find(f => f.endsWith('.md'));
+      check((await fs.readFile(join(downloads, downloaded))).equals(await fs.readFile(join(root, 'article', 'RoboMaster飞镖系统电控开发.md'))), 'downloaded Markdown exactly matches original');
+    }
+    await key('Escape');
+    await until(() => evaluate("!document.querySelector('dialog').open"), 'Escape closes modal');
+    check(await evaluate(`document.activeElement.dataset.document === '${id}'`), 'closing dialog restores trigger focus');
+  }
+  await click('[data-document="2"]');
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x: 5, y: 5 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x: 5, y: 5 });
+  check(await evaluate("!document.querySelector('dialog').open"), 'backdrop click dismisses dialog');
+
+  for (const width of [320, 375, 390, 680, 768, 1024, 1440]) {
+    await viewport(width, width < 500 ? 844 : 1000);
+    check(await evaluate('document.documentElement.scrollWidth <= innerWidth'), `homepage has no horizontal overflow at ${width}px`);
+  }
+  await viewport(390, 844);
+  await evaluate("scrollTo({top:0,behavior:'instant'})");
+  await screenshot('portfolio-mobile.png');
+  await click('.project-row[href="project2.html"]');
+  await until(() => evaluate("location.pathname.endsWith('project2.html') && document.querySelector('.detail-hero') !== null"), 'project link navigation');
+  check(true, 'project index link navigates to actual detail page');
+
+  for (let id = 1; id <= 4; id++) {
+    await go(`project${id}.html`);
+    await until(() => evaluate("[...document.querySelectorAll('video')].every(v=>v.readyState >= 1 && !v.error)"), `project ${id} video metadata`);
+    await evaluate("Promise.all([...document.querySelectorAll('video')].map(async v=>{ v.muted=true; await v.play(); }))");
+    await until(() => evaluate("[...document.querySelectorAll('video')].every(v=>v.currentTime > 0 && !v.error)"), `project ${id} actual video playback`);
+    await evaluate("document.querySelectorAll('video').forEach(v=>{v.pause();v.currentTime=0;})");
+    check(true, `project ${id} videos decode and play successfully`);
+    for (const width of [320, 390, 768, 1440]) {
+      await viewport(width, width < 500 ? 844 : 1000);
+      check(await evaluate('document.documentElement.scrollWidth <= innerWidth'), `project ${id} has no horizontal overflow at ${width}px`);
+    }
+    check(await evaluate("[...document.querySelectorAll('video')].every(v=>v.controls && v.hasAttribute('playsinline'))"), `project ${id} retains playable native video controls`);
+    check(await evaluate(`document.querySelector('.next-project').getAttribute('href') === 'project${id % 4 + 1}.html'`), `project ${id} links to next project`);
+    if (id === 2) await screenshot('portfolio-project-desktop.png');
+    if (id === 1) {
+      await viewport(390, 844);
+      await screenshot('portfolio-project-mobile.png');
+      await evaluate("scrollTo({top:500,behavior:'instant'})");
+      await until(() => evaluate("!document.querySelector('.back-top').hidden"), 'back-to-top visible');
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await click('.back-top');
+      await until(() => evaluate('scrollY === 0'), 'back-to-top');
+      check(await evaluate("getComputedStyle(document.documentElement).scrollBehavior === 'auto'"), 'reduced-motion preference respected');
     }
   }
-  check((await evaluate('document.querySelector(".nav-actions").textContent')).includes("作品"),"Primary navigation is Chinese");
-  await snap("desktop.png");
-
-  await evaluate('document.documentElement.style.scrollBehavior="auto"; document.querySelector("#projects").scrollIntoView({behavior:"instant"}); true');
-  await delay(1000);
-  state=await evaluate('({y:scrollY,visible:document.querySelectorAll(".summary-card.is-visible").length,progress:document.querySelector(".scroll-progress")?.style.transform})');
-  console.log("SCROLL",JSON.stringify(state));
-  check(state.y>50 && state.visible>=1,"Scroll reveal exposes cards");
-  await snap("projects.png");
-  const previews=await evaluate('({images:[...document.querySelectorAll(".work-media img")].map(i=>({src:i.getAttribute("src"),ok:i.complete&&i.naturalWidth>0})),videos:[...document.querySelectorAll(".work-media video")].map(v=>v.getAttribute("src"))})');
-  console.log("MEDIA",JSON.stringify(previews));
-  check(previews.images.length===2&&previews.images.every(i=>i.ok)&&previews.videos.length===2,"Existing project images and video references available");
-  await evaluate('window.scrollTo({top:document.querySelector(".summary-card").getBoundingClientRect().top+scrollY-125,behavior:"instant"});true');
-  await delay(750);
-
-  if(exactPointer) {
-    const visual=await evaluate('(()=>{const r=document.querySelector(".summary-card .work-visual").getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5};})()');
-    await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:visual.x,y:visual.y});
-    await delay(90);
-    const hoverCursor=await evaluate('(()=>{const e=document.querySelector(".custom-cursor"),r=e.getBoundingClientRect();return {x:r.left,y:r.top,view:e.classList.contains("is-view"),label:e.textContent.trim(),font:getComputedStyle(e.querySelector("span")).fontFamily};})()');
-    console.log("HOVER_CURSOR",JSON.stringify({visual,hoverCursor}));
-    check(hoverCursor.view&&hoverCursor.label==="查看","Project hover circle displays Chinese action");
-    check(Math.abs(hoverCursor.x-visual.x)<1&&Math.abs(hoverCursor.y-visual.y)<1,"Enlarged hover circle remains exactly centered");
-  }
-  await snap("project-one.png");
-  check(state.progress?.startsWith("scaleX("),"Progress indicator updates");
-
-  await evaluate('document.querySelector(".summary-card").click(); true');
-  await awaitClass("page-enter"); await awaitReady('document.readyState==="complete" && !!document.querySelector(".detail-page") && !!document.querySelector(".scroll-progress")');
-  state=await evaluate('({url:location.href,detail:!!document.querySelector(".detail-page"),sections:document.querySelectorAll(".detail-section").length,bar:document.querySelectorAll(".scroll-progress").length})');
-  console.log("DETAIL",JSON.stringify(state));
-  check(state.url.endsWith("project1.html") && state.detail,"Card navigates to original project detail");
-  check(state.sections>=2 && state.bar===1,"Detail content and animation present");
-  await snap("detail.png");
-  // Validate every original detail page and the shared motion layer.
-  for (let number=2;number<=4;number++) {
-    const filename="project"+number+".html";
-    await send("Page.navigate",{url:new URL(filename,home).href});
-    for (let wait=0;wait<40;wait++) {
-      const ready=await evaluate('(location.pathname.endsWith("'+filename+'") && document.body?.classList.contains("page-enter"))');
-      if (ready) break;
-      await delay(300);
-    }
-    await awaitReady('document.readyState==="complete" && !!document.querySelector(".detail-page") && !!document.querySelector(".scroll-progress")');
-    const page=await evaluate('({url:location.href,detail:!!document.querySelector(".detail-page"),sections:document.querySelectorAll(".detail-section").length,title:document.querySelector("h1")?.textContent,bar:document.querySelectorAll(".scroll-progress").length})');
-    check(page.url.endsWith(filename) && page.detail && page.sections>0 && page.bar===1 && !!page.title,"Project "+number+" detail retains content and motion");
-  }
-  // Verify the existing back button, not only direct navigation.
-  await evaluate('document.querySelector(".top-app-bar .icon-btn")?.click(); true');
-  await awaitClass("experience-home");
-  check((await evaluate('location.href')).endsWith("index.html"),"Detail back button returns home");
-
-
-  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await send("Page.navigate",{url:home}); await awaitClass("experience-home"); await awaitReady('document.readyState==="complete" && document.querySelector("#kinetic-canvas")?.width>320');
-  state=await evaluate('({w:innerWidth,sw:document.documentElement.scrollWidth,cards:document.querySelectorAll(".summary-card").length,canvas:document.querySelectorAll("#kinetic-canvas").length})');
-  console.log("MOBILE",JSON.stringify(state));
-  check(state.w===390 && state.sw-state.w<2,"Mobile has no horizontal overflow");
-  check(state.cards===4 && state.canvas===1,"Mobile content and animation present");
-  await snap("mobile.png");
-  await evaluate('document.documentElement.style.scrollBehavior="auto";document.querySelector(".summary-card").scrollIntoView({behavior:"instant"});true');
-  await delay(700);
-  await snap("mobile-project.png");
-
-  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
-  await send("Page.navigate",{url:home}); await awaitClass("experience-home"); await awaitReady('document.readyState==="complete" && document.querySelector("#kinetic-canvas")?.width>320');
-  state=await evaluate('({body:document.body.className,opacity:getComputedStyle(document.querySelector(".summary-card")).opacity,canvas:document.querySelectorAll("#kinetic-canvas").length})');
-  console.log("REDUCED",JSON.stringify(state));
-  check(state.body.includes("experience-home") && state.canvas===1,"Reduced motion preserves static artwork");
-  check(state.opacity==="1","Reduced motion keeps cards visible");
-  check(errors.length===0,"No JavaScript runtime exceptions");
-  console.log("SMOKE_COMPLETE",output);
+  await go('index.html');
+  await send('Emulation.setScriptExecutionDisabled', { value: true });
+  await send('Page.reload');
+  await until(() => evaluate("document.readyState === 'complete' && !document.documentElement.classList.contains('js-ready')"), 'no-JavaScript reload');
+  check(await evaluate("[...document.querySelectorAll('.no-js-download')].every(a=>getComputedStyle(a).display!=='none') && document.querySelectorAll('.project-row:not([hidden])').length===4"), 'no-JavaScript fallback exposes all projects and original downloads');
+  check(errors.length === 0, 'no browser JavaScript exceptions: ' + errors.join(', '));
+  console.log('All Swiss portfolio browser checks passed.');
 } finally {
-  try { ws?.close(); } catch {}
-  try { chrome.kill(); } catch {}
-  await delay(100);
-  await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:150}).catch(()=>{});
+  if (ws) ws.close();
+  chrome.kill();
+  server.closeAllConnections();
+  server.close();
 }

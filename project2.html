@@ -3,29 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="卢城安的机械臂运动控制项目：技术架构、核心算法、工程实现与演示。">
+  <meta name="theme-color" content="#f6f6f4">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <title>机械臂运动控制系统 - 卢城安</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="experience.css">
+
 </head>
-<body class="page-enter">
+<body id="top">
 
   <!-- Top App Bar -->
-  <header class="top-app-bar">
-    <a class="icon-btn" href="index.html">
-      <span class="material-icons-round">arrow_back</span>
-    </a>
-    <span class="title">机械臂运动控制系统</span>
+  <a class="skip-link" href="#main">跳转到主要内容</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>LU CHENGAN<span class="brand-suffix"> / 卢城安</span></a>
+      <nav aria-label="主导航"><a href="index.html#about"><span>01 / </span>关于</a><a href="index.html#projects"><span>02 / </span>项目</a><a href="index.html#documents"><span>03 / </span>文档</a></nav>
+    </div>
   </header>
 
-  <div class="detail-page">
+  <main class="detail-page" id="main">
+    <div class="detail-kicker"><a href="index.html#projects">← 返回项目索引</a><span>PROJECT / 02</span><a href="article/机械臂运动控制系统开发.md" download>下载技术文档 ↓</a></div>
 
     <!-- Hero Banner -->
     <div class="detail-hero">
-      <div class="detail-hero-icon"><span class="material-icons-round">precision_manufacturing</span></div>
+      <div class="detail-hero-icon" aria-hidden="true">02 /</div>
       <div class="detail-hero-text">
         <h1 class="detail-hero-title">机械臂运动控制系统开发</h1>
         <p class="detail-hero-subtitle">研发一套低开销六轴机械臂控制算法</p>
@@ -42,7 +46,7 @@
     <!-- Core Implementation -->
     <div class="detail-section">
       <h2 class="detail-section-title">
-        <span class="material-icons-round">build</span>
+        <span class="section-symbol" aria-hidden="true">/</span>
         核心实现
       </h2>
 
@@ -65,42 +69,30 @@
     <!-- Demo Media -->
     <div class="detail-media">
       <h2 class="detail-media-title">
-        <span class="material-icons-round">play_circle</span>
+        <span class="section-symbol" aria-hidden="true">/</span>
         工作成果
       </h2>
       <div class="media-grid">
         <div>
           <div class="media-item-title">机械臂演示</div>
-          <video src="asset/机械臂演示.mp4" controls></video>
+          <video src="asset/机械臂演示.mp4" controls playsinline preload="metadata"></video>
         </div>
       </div>
       <div style="margin-top:16px">
         <div class="media-item-title">前馈力矩演示</div>
-        <img src="asset/前馈力矩演示.png" alt="前馈力矩演示">
+        <img src="asset/前馈力矩演示.png" alt="前馈力矩演示" loading="lazy" decoding="async">
       </div>
     </div>
 
-  </div>
+    <nav class="project-pagination" aria-label="项目导航"><a href="index.html#projects">← 全部项目</a><a class="next-project" href="project3.html"><span>NEXT / 03</span>英雄图传与客户端 ↗</a></nav>
+  </main>
 
   <!-- Footer -->
-  <footer class="footer">
-    <p>卢城安 — 项目展示页面 &nbsp;|&nbsp; Material Design 3</p>
-  </footer>
+  <footer class="site-footer"><div class="footer-inner mono"><span>© 2026 卢城安 / LU CHENGAN</span><span>CONTROL · CODE · ROBOTICS</span><a href="#top">返回顶部 ↑</a></div></footer>
 
   <!-- FAB -->
-  <div class="fab" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="返回顶部">
-    <span class="material-icons-round">arrow_upward</span>
-  </div>
+  <button class="back-top" type="button" aria-label="返回顶部" hidden>↑</button>
 
-  <script>
-    const fab = document.querySelector('.fab');
-    window.addEventListener('scroll', () => {
-      fab.style.opacity = window.scrollY > 300 ? '1' : '0';
-      fab.style.pointerEvents = window.scrollY > 300 ? 'auto' : 'none';
-    });
-    fab.style.opacity = '0';
-    fab.style.pointerEvents = 'none';
-  </script>
-  <script defer src="experience.js"></script>
+<script defer src="experience.js"></script>
 </body>
 </html>

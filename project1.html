@@ -3,31 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="卢城安的飞镖系统电控项目：技术架构、核心算法、工程实现与演示。">
+  <meta name="theme-color" content="#f6f6f4">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <title>飞镖系统底层电控算法 - 卢城安</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="experience.css">
+
   <!-- Prism.js Okaidia theme (dark syntax highlighting) -->
   <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-okaidia.min.css" rel="stylesheet">
 </head>
-<body class="page-enter">
+<body id="top">
 
   <!-- Top App Bar -->
-  <header class="top-app-bar">
-    <a class="icon-btn" href="index.html">
-      <span class="material-icons-round">arrow_back</span>
-    </a>
-    <span class="title">飞镖系统底层电控算法</span>
+  <a class="skip-link" href="#main">跳转到主要内容</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>LU CHENGAN<span class="brand-suffix"> / 卢城安</span></a>
+      <nav aria-label="主导航"><a href="index.html#about"><span>01 / </span>关于</a><a href="index.html#projects"><span>02 / </span>项目</a><a href="index.html#documents"><span>03 / </span>文档</a></nav>
+    </div>
   </header>
 
-  <div class="detail-page">
+  <main class="detail-page" id="main">
+    <div class="detail-kicker"><a href="index.html#projects">← 返回项目索引</a><span>PROJECT / 01</span><a href="article/RoboMaster飞镖系统电控开发.md" download>下载技术文档 ↓</a></div>
 
     <!-- Hero Banner -->
     <div class="detail-hero">
-      <div class="detail-hero-icon"><span class="material-icons-round">memory</span></div>
+      <div class="detail-hero-icon" aria-hidden="true">01 /</div>
       <div class="detail-hero-text">
         <h1 class="detail-hero-title">RoboMaster 飞镖系统底层电控算法开发</h1>
         <p class="detail-hero-subtitle">研发一套具备精确位置伺服、稳定发射控制及高可复用性的嵌入式底层控制框架</p>
@@ -45,7 +49,7 @@
     <!-- Section 2.1: Architecture -->
     <div class="detail-section">
       <h2 class="detail-section-title">
-        <span class="material-icons-round">account_tree</span>
+        <span class="section-symbol" aria-hidden="true">/</span>
         高可复用嵌入式软件架构设计
       </h2>
       <p class="detail-text">针对传统单片机代码耦合度高、维护困难的问题，从底层重构了软件框架，实现高度解耦：</p>
@@ -54,7 +58,7 @@
         <h3 class="detail-subsection-title">三层解耦框架</h3>
         <p class="detail-text">构建 BSP(硬件抽象层) → Module(模块层) → Application(应用层) 体系，规范并统一外设接口。</p>
 
-        <table class="detail-table">
+        <div class="table-scroll" role="region" aria-label="模块架构表，可横向滚动" tabindex="0"><table class="detail-table">
           <thead>
             <tr><th>BSP 封装（芯片内部功能）</th><th>模块</th></tr>
           </thead>
@@ -64,9 +68,9 @@
             <tr><td>功能型</td><td>gpio(exti) pwm adc</td></tr>
             <tr><td>辅助</td><td>dwt</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
-        <table class="detail-table">
+        <div class="table-scroll" role="region" aria-label="模块架构表，可横向滚动" tabindex="0"><table class="detail-table">
           <thead>
             <tr><th>Module 封装（中间层工具）</th><th>模块</th></tr>
           </thead>
@@ -76,7 +80,7 @@
             <tr><td>功能模块</td><td>蜂鸣器、oled、bmi088、ist8310、超级电容、TFminiPlus</td></tr>
             <tr><td>应用支持</td><td>常用算法库、守护线程、消息中心</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <p class="detail-text" style="margin-top:12px">Application 层作为命令发布主体：robot_cmd（命令发布）、gimbal（云台yaw控制）、chassis（蓄力电机控制）、shoot（发射与换弹控制）。日常只需维护 Application 层宏观逻辑，新增功能则新建 Module 层文件，对 Application 层暴露初始化和调用函数即可。</p>
       </div>
@@ -259,7 +263,7 @@ DJIMotorInstance *DJIMotorInit(Motor_Init_Config_s *config)
     <!-- Section 2.2: State Machine -->
     <div class="detail-section">
       <h2 class="detail-section-title">
-        <span class="material-icons-round">toggle_on</span>
+        <span class="section-symbol" aria-hidden="true">/</span>
         极低开销的状态机
       </h2>
       <p class="detail-text">使用按位来处理每一个标志位，在面临多种状态结合起来一起判断时采用 Mask 遮罩方式处理，使用语法糖宏快速处理标志位：</p>
@@ -285,7 +289,7 @@ DJIMotorInstance *DJIMotorInit(Motor_Init_Config_s *config)
     <!-- Section 2.3: Gravity Compensation -->
     <div class="detail-section">
       <h2 class="detail-section-title">
-        <span class="material-icons-round">speed</span>
+        <span class="section-symbol" aria-hidden="true">/</span>
         基于重力补偿的高精度伺服控制算法
       </h2>
       <p class="detail-text">在换弹过程中负载不均匀的情况下，通过对换弹部分的结构进行建模，读取电机角度，计算旋转换弹电机的前馈力矩，并通过 MIT 控制协议发送给 DM6220 电机。</p>
@@ -294,43 +298,30 @@ DJIMotorInstance *DJIMotorInit(Motor_Init_Config_s *config)
     <!-- Demo Media -->
     <div class="detail-media">
       <h2 class="detail-media-title">
-        <span class="material-icons-round">play_circle</span>
+        <span class="section-symbol" aria-hidden="true">/</span>
         工作成果
       </h2>
       <div class="media-grid">
         <div>
           <div class="media-item-title">飞镖换弹演示</div>
-          <video src="asset/换弹.mp4" controls></video>
+          <video src="asset/换弹.mp4" controls playsinline preload="metadata"></video>
         </div>
       </div>
     </div>
 
-  </div>
+    <nav class="project-pagination" aria-label="项目导航"><a href="index.html#projects">← 全部项目</a><a class="next-project" href="project2.html"><span>NEXT / 02</span>机械臂运动控制 ↗</a></nav>
+  </main>
 
   <!-- Footer -->
-  <footer class="footer">
-    <p>卢城安 — 项目展示页面 &nbsp;|&nbsp; Material Design 3</p>
-  </footer>
+  <footer class="site-footer"><div class="footer-inner mono"><span>© 2026 卢城安 / LU CHENGAN</span><span>CONTROL · CODE · ROBOTICS</span><a href="#top">返回顶部 ↑</a></div></footer>
 
   <!-- FAB -->
-  <div class="fab" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="返回顶部">
-    <span class="material-icons-round">arrow_upward</span>
-  </div>
+  <button class="back-top" type="button" aria-label="返回顶部" hidden>↑</button>
 
   <!-- Prism.js core + C language -->
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-c.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
 
-  <script>
-    const fab = document.querySelector('.fab');
-    window.addEventListener('scroll', () => {
-      fab.style.opacity = window.scrollY > 300 ? '1' : '0';
-      fab.style.pointerEvents = window.scrollY > 300 ? 'auto' : 'none';
-    });
-    fab.style.opacity = '0';
-    fab.style.pointerEvents = 'none';
-  </script>
-  <script defer src="experience.js"></script>
+<script defer src="experience.js"></script>
 </body>
 </html>
