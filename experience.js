@@ -3,10 +3,8 @@
   'use strict';
 
   const documents = {
-    1: { title: 'RoboMaster 飞镖系统电控开发', description: '记录 BSP → Module → Application 三层解耦架构、C 风格面向对象模块、位掩码状态机，以及基于重力补偿的高精度伺服控制。包含电机初始化与底层控制代码。' },
-    2: { title: '机械臂运动控制系统开发', description: '六轴机械臂运动控制的技术记录：基于 Pieper 准则的位置与姿态解耦、五次多项式轨迹生成，以及基于牛顿欧拉递归算法的全动力学前馈补偿。' },
-    3: { title: 'RoboMaster 英雄自定义图传与客户端', description: '从 Jetson NX 上的 ROS 2 图像采集、160fps 弹道检测与压缩传输，到 Electron + Vue 跨平台客户端、可配置 HUD 与按键映射的完整工程记录。' },
-    4: { title: '宇树 Go1 强化学习步态控制开发', description: '记录 MuJoCo 与 Gymnasium 仿真环境构建、49 维观测与 12 维力矩动作空间、相位振荡器步态先验，以及面向 Sim-to-Real 的动作平滑与复合奖励设计。' }
+    1: { title: 'Proxy-ReCAP 复刻', description: '基于 OpenPI π0.5 与民间 ReCAP Fork，在 RoboTwin Cabinet 任务中完成基线训练、Rollout 采集、Advantage 标签生成和条件微调。保留对照评估结果、Value Proxy 局限与实验结论。' },
+    2: { title: 'π0.5 × RoboTwin 训练与仿真评测流程', description: '从 AutoDL 环境配置、LeRobot 数据转换和 Smoke Test，到 π0.5 LoRA 正式训练、RoboTwin 仿真搭建与固定 Seed 评测。包含完整代码、训练图表和 Horizon 对照结果。' }
   };
 
   for (const group of document.querySelectorAll('[data-filter-group]')) {
@@ -36,7 +34,8 @@
       const id = button.dataset.document;
       const item = documents[id];
       if (!item) return;
-      document.getElementById('preview-label').textContent = `DOCUMENT D–0${id} / MD / 2026.06`;
+      const date = button.closest('.document-row').querySelector('time').textContent;
+      document.getElementById('preview-label').textContent = `DOCUMENT D–0${id} / MD / ${date}`;
       document.getElementById('preview-title').textContent = item.title;
       document.getElementById('preview-description').textContent = item.description;
       document.getElementById('preview-project').href = button.closest('.document-row').querySelector('.document-title').href;
@@ -56,6 +55,53 @@
       backdropPress = false;
     });
     dialog.addEventListener('close', () => { backdropPress = false; });
+  }
+
+  // Source text stays untouched by syntax highlighting and display preferences.
+  for (const block of document.querySelectorAll('[data-code-block]')) {
+    const pre = block.querySelector('pre');
+    const code = pre.querySelector('code');
+    const wrap = block.querySelector('.code-wrap');
+    const copy = block.querySelector('.code-copy');
+    const expand = block.querySelector('.code-expand');
+    let copyTimer;
+    wrap.addEventListener('click', () => {
+      const wrapped = block.classList.toggle('is-wrapped');
+      wrap.setAttribute('aria-pressed', String(wrapped));
+      wrap.textContent = wrapped ? '原行' : '换行';
+    });
+    copy.addEventListener('click', async () => {
+      clearTimeout(copyTimer);
+      let success = false;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        success = true;
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = code.textContent;
+        area.style.cssText = 'position:fixed;left:-9999px;top:0;';
+        document.body.append(area);
+        area.select();
+        success = document.execCommand('copy');
+        area.remove();
+        copy.focus({ preventScroll: true });
+      }
+      const label = copy.querySelector('.code-copy-label');
+      label.textContent = success ? '已复制' : '重试';
+      copy.classList.toggle('is-copied', success);
+      block.querySelector('.code-feedback').textContent = success ? '代码已复制到剪贴板' : '复制失败，请选择代码后手动复制';
+      copyTimer = setTimeout(() => { label.textContent = '复制'; copy.classList.remove('is-copied'); }, 2200);
+    });
+    expand?.addEventListener('click', () => {
+      const expanded = block.classList.toggle('is-expanded');
+      expand.setAttribute('aria-expanded', String(expanded));
+      expand.querySelector('span').textContent = expanded ? '收起代码' : '展开完整代码';
+      expand.lastElementChild.textContent = expanded ? '↑' : '↓';
+      if (!expanded) {
+        pre.scrollTop = 0;
+        block.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    });
   }
 
   const topButton = document.querySelector('.back-top');

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="卢城安的工程作品集：嵌入式电控、机械臂运动规划、计算机视觉与四足机器人强化学习。项目实践与技术文档索引。">
+  <meta name="description" content="卢城安的工程作品集：嵌入式电控、机械臂运动规划、计算机视觉、四足机器人强化学习与 R1 Pro 具身智能真机实践。项目与技术文档。">
   <meta name="theme-color" content="#f6f6f4">
-  <title>卢城安 — 项目与文档 / Portfolio</title>
+  <title>卢城安 — 项目与技术文档 / Portfolio</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +21,7 @@
       <nav aria-label="主导航">
         <a href="#about"><span>01 / </span>关于</a>
         <a href="#projects"><span>02 / </span>项目</a>
-        <a href="#documents"><span>03 / </span>文档</a>
+        <a href="#documents"><span>03 / </span>技术文档</a>
       </nav>
     </div>
   </header>
@@ -32,7 +32,7 @@
         <p class="eyebrow">01 / Profile</p>
         <p class="profile-name">卢城安 <span>LU CHENGAN</span></p>
         <p class="meta-copy">机器人控制 / 嵌入式开发<br>计算机视觉 / 强化学习</p>
-        <a class="meta-link" href="https://github.com/luckylca" target="_blank" rel="noopener noreferrer">GITHUB / @LUCKYLCA ↗</a>
+
       </aside>
       <div class="profile-copy">
         <p class="hero-kicker mono">ENGINEERING PORTFOLIO <span>— 项目与技术档案</span></p>
@@ -41,16 +41,16 @@
         <div class="hero-actions">
           <a class="button button-primary" href="#projects">浏览项目 <span aria-hidden="true">↓</span></a>
           <a class="button" href="#documents">技术文档 <span aria-hidden="true">↓</span></a>
-          <a class="text-link mono" href="https://github.com/luckylca" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+
         </div>
-        <div class="profile-index mono"><span><b>04</b> 工程项目</span><span><b>04</b> 技术文档</span><span class="index-note">CONTROL / VISION / INTELLIGENCE</span></div>
+        <div class="profile-index mono"><span><b>05</b> 工程项目</span><span><b>02</b> 技术文档</span><span class="index-note">CONTROL / VISION / INTELLIGENCE</span></div>
       </div>
     </section>
 
     <section class="index-section section-rule" id="projects" aria-labelledby="projects-title">
       <div class="section-heading">
-        <div><p class="eyebrow">02 / Selected Work</p><h2 id="projects-title">项目索引 <span>/ Projects</span></h2></div>
-        <span class="section-total mono" id="project-count" role="status">04 PROJECTS</span>
+        <div><p class="eyebrow">02 / Selected Work</p><h2 id="projects-title">项目 <span>/ Projects</span></h2></div>
+        <span class="section-total mono" id="project-count" role="status">05 PROJECTS</span>
       </div>
       <div class="index-toolbar">
         <p class="section-description">从算法到硬件，从仿真到实机。</p>
@@ -59,33 +59,41 @@
           <button type="button" data-filter="embedded" aria-pressed="false">嵌入式</button>
           <button type="button" data-filter="robotics" aria-pressed="false">机器人</button>
           <button type="button" data-filter="vision" aria-pressed="false">视觉</button>
+          <button type="button" data-filter="embodied" aria-pressed="false">具身智能</button>
         </div>
       </div>
       <div class="project-table-heading table-heading mono" aria-hidden="true"><span>No.</span><span>Project / 项目名称</span><span>Summary / 项目概述</span><span>Technology</span><span>Link</span></div>
       <div class="project-rows" id="project-rows">
-        <a class="project-row index-row" href="project1.html" data-category="embedded">
+        <a class="project-row index-row" href="project5.html" data-category="robotics embodied">
           <span class="row-number mono">01</span>
+          <div class="project-title"><h3>R1 Pro 快递分拣</h3><p>七月具身 / 真机闭环与策略优化</p></div>
+          <p class="row-summary">基于 LeRobot、π0.5 与 RTC 搭建双臂真机采训推闭环，结合 Evo-RLT 完成包裹翻转策略训练与评测。</p>
+          <div class="row-tags"><span>LeRobot</span><span>π0.5 / RTC</span><span>Evo-RLT</span></div>
+          <span class="row-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="project-row index-row" href="project1.html" data-category="embedded">
+          <span class="row-number mono">02</span>
           <div class="project-title"><h3>RoboMaster 飞镖系统</h3><p>底层电控算法开发</p></div>
           <p class="row-summary">三层解耦嵌入式架构，结合位掩码状态机与重力补偿，实现稳定的发射和伺服控制。</p>
           <div class="row-tags"><span>STM32</span><span>FreeRTOS</span><span>CAN / PID</span></div>
           <span class="row-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="project-row index-row" href="project2.html" data-category="robotics">
-          <span class="row-number mono">02</span>
+          <span class="row-number mono">03</span>
           <div class="project-title"><h3>六轴机械臂</h3><p>运动控制系统开发</p></div>
           <p class="row-summary">从运动学解析逆解、五次多项式轨迹规划，到基于 RNEA 的全动力学前馈补偿。</p>
           <div class="row-tags"><span>运动学</span><span>RNEA</span><span>轨迹规划</span></div>
           <span class="row-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="project-row index-row" href="project3.html" data-category="vision embedded">
-          <span class="row-number mono">03</span>
+          <span class="row-number mono">04</span>
           <div class="project-title"><h3>RoboMaster 英雄系统</h3><p>自定义图传与跨平台客户端</p></div>
           <p class="row-summary">160fps 高频图像采集与弹道检测，连接机器人通信链路和可自由配置的操控界面。</p>
           <div class="row-tags"><span>ROS 2</span><span>OpenCV</span><span>Electron / Vue</span></div>
           <span class="row-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="project-row index-row" href="project4.html" data-category="robotics">
-          <span class="row-number mono">04</span>
+          <span class="row-number mono">05</span>
           <div class="project-title"><h3>宇树 Go1 四足机器人</h3><p>强化学习步态控制</p></div>
           <p class="row-summary">在 MuJoCo 仿真中引入相位振荡器先验与复合奖励，训练自然、平滑的 Trot 步态。</p>
           <div class="row-tags"><span>MuJoCo</span><span>Gymnasium</span><span>强化学习</span></div>
@@ -97,11 +105,11 @@
 
     <section class="index-section" id="documents" aria-labelledby="documents-title">
       <div class="section-heading">
-        <div><p class="eyebrow">03 / Documents & Archive</p><h2 id="documents-title">文档与资料 <span>/ Documents</span></h2></div>
-        <span class="section-total mono" id="document-count" role="status">04 DOCUMENTS</span>
+        <div><p class="eyebrow">03 / Documents & Archive</p><h2 id="documents-title">技术文档 <span>/ Technical Notes</span></h2></div>
+        <span class="section-total mono" id="document-count" role="status">02 DOCUMENTS</span>
       </div>
       <div class="index-toolbar">
-        <p class="section-description">技术方案、算法推导与工程记录，保留原始 Markdown 文档。</p>
+        <p class="section-description">VLA 训练、复刻实验与仿真评测。</p>
         <div class="filters" role="group" aria-label="按格式筛选文档" data-filter-group="documents">
           <button type="button" data-filter="all" aria-pressed="true">全部</button>
           <button type="button" data-filter="MD" aria-pressed="false">MD</button>
@@ -111,34 +119,20 @@
       <div class="document-rows" id="document-rows">
         <div class="document-row index-row" data-format="MD">
           <span class="row-number mono">D–01</span>
-          <a class="document-title" href="project1.html">RoboMaster 飞镖系统电控开发</a>
-          <span class="format-tag mono">MD</span><time class="document-date mono" datetime="2026-06">2026.06</time>
+          <a class="document-title" href="docs/proxy-recap.html">Proxy-ReCAP 复刻</a>
+          <span class="format-tag mono">MD</span><time class="document-date mono" datetime="2026-12-10">2026.12.10</time>
           <button class="preview-button mono" type="button" data-document="1">资料预览 <span class="row-arrow" aria-hidden="true">↗</span></button>
-          <a class="no-js-download" href="article/RoboMaster飞镖系统电控开发.md" download>下载原文 ↓</a>
+          <a class="no-js-download" href="docs/proxy-recap.md" download>下载 Markdown ↓</a>
         </div>
         <div class="document-row index-row" data-format="MD">
           <span class="row-number mono">D–02</span>
-          <a class="document-title" href="project2.html">机械臂运动控制系统开发</a>
-          <span class="format-tag mono">MD</span><time class="document-date mono" datetime="2026-06">2026.06</time>
+          <a class="document-title" href="docs/pi05-robotwin.html">π0.5 × RoboTwin 训练与仿真评测流程</a>
+          <span class="format-tag mono">MD</span><time class="document-date mono" datetime="2026-12-10">2026.12.10</time>
           <button class="preview-button mono" type="button" data-document="2">资料预览 <span class="row-arrow" aria-hidden="true">↗</span></button>
-          <a class="no-js-download" href="article/机械臂运动控制系统开发.md" download>下载原文 ↓</a>
-        </div>
-        <div class="document-row index-row" data-format="MD">
-          <span class="row-number mono">D–03</span>
-          <a class="document-title" href="project3.html">RoboMaster 英雄自定义图传与客户端</a>
-          <span class="format-tag mono">MD</span><time class="document-date mono" datetime="2026-06">2026.06</time>
-          <button class="preview-button mono" type="button" data-document="3">资料预览 <span class="row-arrow" aria-hidden="true">↗</span></button>
-          <a class="no-js-download" href="article/RoboMaster英雄自定义图传和自定义客户端.md" download>下载原文 ↓</a>
-        </div>
-        <div class="document-row index-row" data-format="MD">
-          <span class="row-number mono">D–04</span>
-          <a class="document-title" href="project4.html">宇树 Go1 强化学习步态控制开发</a>
-          <span class="format-tag mono">MD</span><time class="document-date mono" datetime="2026-06">2026.06</time>
-          <button class="preview-button mono" type="button" data-document="4">资料预览 <span class="row-arrow" aria-hidden="true">↗</span></button>
-          <a class="no-js-download" href="article/宇树Go1四足机器人强化学习步态控制开发.md" download>下载原文 ↓</a>
+          <a class="no-js-download" href="docs/pi05-robotwin.md" download>下载 Markdown ↓</a>
         </div>
       </div>
-      <p class="index-footnote mono"><span>TECHNICAL NOTES / ORIGINAL DOCUMENTS</span><span>阅读项目 · 下载原文</span></p>
+      <p class="index-footnote mono"><span>TECHNICAL NOTES / ORIGINAL DOCUMENTS</span><span>阅读全文 · 下载 Markdown</span></p>
     </section>
   </main>
 
@@ -148,7 +142,7 @@
     <h2 id="preview-title"></h2>
     <p id="preview-description"></p>
     <p class="dialog-note mono">MARKDOWN / 技术文档</p>
-    <div class="dialog-actions"><a class="button" id="preview-project" href="project1.html">在线阅读 ↗</a><a class="button button-primary" id="preview-download" href="article/RoboMaster飞镖系统电控开发.md" download>下载原文 ↓</a></div>
+    <div class="dialog-actions"><a class="button" id="preview-project" href="docs/proxy-recap.html">在线阅读 ↗</a><a class="button button-primary" id="preview-download" href="docs/proxy-recap.md" download>下载 Markdown ↓</a></div>
   </dialog>
 </body>
 </html>

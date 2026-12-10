@@ -109,7 +109,7 @@ dialog h2 { font-size: 24px; letter-spacing: -.035em; line-height: 1.5; margin-t
 .detail-kicker { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 10px; margin-bottom: 30px; }
 .detail-kicker a:hover { color: var(--red); }
 .detail-hero { display: flex; gap: 24px; border-block: 1px solid var(--rule); padding: 32px 0; margin-bottom: 36px; }
-.detail-hero-icon { color: var(--red); font-family: var(--mono); font-size: 14px; min-width: 42px; padding-top: 7px; }
+.detail-hero-icon { color: var(--red); font-family: var(--mono); font-size: 14px; min-width: 42px; padding-top: 7px; white-space: nowrap; }
 .detail-hero-text { min-width: 0; }
 .detail-hero-title { font-size: clamp(25px, 3.3vw, 38px); line-height: 1.45; letter-spacing: -.045em; max-width: 800px; }
 .detail-hero-subtitle { color: var(--muted); margin-top: 14px; font-size: 14px; }
@@ -142,6 +142,28 @@ dialog h2 { font-size: 24px; letter-spacing: -.035em; line-height: 1.5; margin-t
 .next-project span { display: block; font-size: 9px; color: var(--muted); margin-bottom: 3px; }
 .back-top { position: fixed; bottom: 20px; right: 20px; width: 40px; height: 40px; border: 1px solid var(--rule); color: var(--ink); background: var(--surface); font-family: var(--mono); font-size: 18px; z-index: 20; }
 .back-top:hover { border-color: var(--red); color: var(--red); }
+
+/* R1 Pro internship case study. */
+.internship-label { margin-bottom: 10px; }
+.internship-demo-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.internship-video { margin: 0; min-width: 0; }
+.internship-video video { width: 100%; aspect-ratio: 27 / 28; max-height: none; object-fit: contain; background: #ecece7; }
+.internship-video figcaption { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-top: 10px; font-size: 9px; color: var(--muted); }
+.demo-context { padding-top: 10px; }
+.demo-context h3 { font-size: 27px; letter-spacing: -.04em; line-height: 1.5; margin: 12px 0 18px; }
+.demo-context .detail-text { font-size: 13px; }
+.demo-facts { margin: 25px 0 0; }
+.demo-facts > div { border-top: 1px solid var(--rule-light); padding: 12px 0; }
+.demo-facts dt { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.demo-facts dd { margin: 5px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.internship-project :not(pre) > code { font-family: var(--mono); font-size: .88em; padding: 1px 4px; background: #eaeae6; overflow-wrap: anywhere; }
+.project-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 24px 0 28px; padding: 0; list-style: none; border-block: 1px solid var(--rule-light); }
+.project-flow li { padding: 20px 16px; border-right: 1px solid var(--rule-light); min-width: 0; }
+.project-flow li:first-child { padding-left: 0; }
+.project-flow li:last-child { border-right: 0; }
+.project-flow li > span { color: var(--red); font-size: 9px; letter-spacing: .04em; }
+.project-flow h3 { font-size: 14px; margin: 10px 0 8px; }
+.project-flow p { font-size: 11px; color: var(--muted); line-height: 1.9; overflow-wrap: anywhere; }
 
 @media (min-width: 1440px) { .page-shell { padding-top: 72px; } }
 @media (max-width: 900px) {
@@ -210,6 +232,16 @@ dialog h2 { font-size: 24px; letter-spacing: -.035em; line-height: 1.5; margin-t
   .media-grid.grid-2 { grid-template-columns: 1fr; }
   .project-pagination { font-size: 10px; }
   .back-top { bottom: 12px; right: 12px; }
+  .internship-demo-layout { grid-template-columns: 1fr; gap: 24px; }
+  .demo-context { padding-top: 0; }
+  .demo-context h3 { font-size: 24px; }
+  .demo-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 20px; }
+  .demo-facts dd { font-size: 11px; }
+  .project-flow { grid-template-columns: 1fr 1fr; }
+  .project-flow li { padding: 16px 12px; }
+  .project-flow li:nth-child(2) { border-right: 0; }
+  .project-flow li:nth-child(3) { border-top: 1px solid var(--rule-light); padding-left: 0; }
+  .project-flow li:nth-child(4) { border-top: 1px solid var(--rule-light); }
 }
 @media (max-width: 360px) {
   .header-inner, .page-shell, .footer-inner { padding-inline: 16px; }

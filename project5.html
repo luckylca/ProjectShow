@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="七月具身实习项目：基于星海图 R1 Pro、LeRobot 与 π0.5 搭建快递分拣真机闭环，结合 RTC 部署与 Evo-RLT 完成包裹翻转策略训练和评测。">
+  <meta name="theme-color" content="#f6f6f4">
+  <title>星海图 R1 Pro 快递分拣与策略优化 — 卢城安</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="experience.js"></script>
+</head>
+<body id="top" class="internship-project">
+  <a class="skip-link" href="#main">跳转到主要内容</a>
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>LU CHENGAN<span class="brand-suffix"> / 卢城安</span></a>
+    <nav aria-label="主导航"><a href="index.html#about"><span>01 / </span>关于</a><a href="index.html#projects"><span>02 / </span>项目</a><a href="index.html#documents"><span>03 / </span>技术文档</a></nav>
+  </div></header>
+
+  <main class="detail-page" id="main">
+    <div class="detail-kicker"><a href="index.html#projects">← 返回项目</a><span>PROJECT / 01</span><a href="article/r1-pro-parcel-sorting.md" download>下载项目介绍 ↓</a></div>
+    <div class="detail-hero">
+      <div class="detail-hero-icon" aria-hidden="true">01 /</div>
+      <div class="detail-hero-text">
+        <p class="eyebrow internship-label">七月具身 / 实习项目</p>
+        <h1 class="detail-hero-title">星海图 R1 Pro<br>快递分拣与翻转策略优化</h1>
+        <p class="detail-hero-subtitle">从多视角数据采集、π0.5 SFT 到轻量强化学习策略，打通双臂机器人的采集、训练、部署与真机迭代。</p>
+        <div class="detail-hero-tech"><span class="tech-chip">R1 Pro</span><span class="tech-chip">LeRobot</span><span class="tech-chip">π0.5 / VLA</span><span class="tech-chip">RTC</span><span class="tech-chip">Evo-RLT</span><span class="tech-chip">Actor-Critic</span></div>
+      </div>
+    </div>
+
+    <section class="detail-media" id="demo" aria-labelledby="demo-title">
+      <h2 class="detail-media-title" id="demo-title"><span class="section-symbol" aria-hidden="true">/</span>真机演示</h2>
+      <div class="internship-demo-layout">
+        <figure class="internship-video">
+          <video src="asset/r1-pro-parcel-sorting-1.25x.mp4" poster="asset/r1-pro-parcel-sorting-poster.jpg" controls muted playsinline preload="metadata" aria-label="星海图 R1 Pro 双臂机器人包裹翻面演示，1.25 倍速静音版"></video>
+          <figcaption class="mono"><span>R1 PRO / REAL ROBOT</span><span>1.25× · 静音</span></figcaption>
+        </figure>
+        <div class="demo-context">
+          <p class="eyebrow">Parcel Manipulation</p>
+          <h3>让包裹翻面，<br>让二维码朝上。</h3>
+          <p class="detail-text">面向快递自动供包，将包裹朝向调整转化为双臂协同操作任务：通过机器人完成包裹翻转，使二维码朝上，衔接后续扫码分拣。</p>
+          <dl class="demo-facts"><div><dt>平台</dt><dd>星海图 R1 Pro 双臂机器人</dd></div><div><dt>观测</dt><dd>头部 / 腕部多视角图像与双臂状态</dd></div><div><dt>基线</dt><dd>π0.5 SFT · <code>vla_ft</code></dd></div><div><dt>优化</dt><dd>Evo-RLT · <code>rlt_token</code> / <code>rlt_ac</code></dd></div></dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-section" aria-labelledby="loop-title">
+      <h2 class="detail-section-title" id="loop-title"><span class="section-symbol" aria-hidden="true">01 /</span>采集、训练与真机部署闭环</h2>
+      <p class="detail-text">基于 LeRobot 搭建包裹分拣链路，将数据采集、策略训练与真机执行接入同一套工作流程。重点完成机器人观测与动作接口映射，并把执行结果回流到后续策略迭代。</p>
+      <ol class="project-flow" aria-label="真机策略迭代流程">
+        <li><span class="mono">01 / DATA</span><h3>多视角采集</h3><p>头 / 腕图像<br>双臂状态与动作</p></li>
+        <li><span class="mono">02 / SFT</span><h3>π0.5 微调</h3><p>LeRobot 数据接口<br><code>vla_ft</code></p></li>
+        <li><span class="mono">03 / DEPLOY</span><h3>RTC 真机执行</h3><p>动作块推理与执行衔接<br>自主完成操作</p></li>
+        <li><span class="mono">04 / ITERATE</span><h3>结果标注与迭代</h3><p>本地成败标注<br><code>episode_success</code></p></li>
+      </ol>
+      <div class="detail-subsection"><h3 class="detail-subsection-title">多模态观测与双臂动作映射</h3><p class="detail-text">统一头部、腕部相机图像及双臂状态、动作在 LeRobot 与模型接口中的字段映射，使采集数据、SFT 输入和真机策略输出采用一致的接口定义，完成从示范轨迹到 π0.5 策略的训练接入。</p></div>
+      <div class="detail-subsection"><h3 class="detail-subsection-title">RTC 部署与本地反馈回流</h3><p class="detail-text">结合 RTC（Real-Time Chunking）衔接动作块推理与真机连续执行；机器人自主运行后，在本地记录每个 episode 的成败，并通过 <code>episode_success</code> 保留任务结果，形成“自主执行 → 成败标注 → 策略迭代”的真机闭环。</p></div>
+    </section>
+
+    <section class="detail-section" aria-labelledby="rlt-title">
+      <h2 class="detail-section-title" id="rlt-title"><span class="section-symbol" aria-hidden="true">02 /</span>Evo-RLT 包裹翻转策略优化</h2>
+      <p class="detail-text">针对 SFT 基线在包裹翻转环节的失败问题，引入 Evo-RLT：保留 π0.5 的视觉语言表征能力，将动作相关特征压缩到紧凑的 RL Token，再由轻量级强化学习策略接管动作输出。</p>
+      <div class="detail-subsection"><h3 class="detail-subsection-title">冻结底座与 RL Token 表征压缩</h3><p class="detail-text">冻结 π0.5 底座，在高维视觉语言特征后接入 Pre-norm Transformer 瓶颈层 <code>rlt_token</code>，将特征压缩为紧凑的 RL Token 向量。通过动作重建 MSE 监督，让压缩表征保留与机器人操作相关的信息，为后续强化学习提供更小、更直接的输入空间。</p></div>
+      <div class="detail-subsection"><h3 class="detail-subsection-title">离线状态转移缓存与稀疏奖励</h3><p class="detail-text">离线导出状态转移缓存，将表征提取与后续 Actor-Critic 训练解耦，避免在每轮轻量策略更新时重复运行完整底座。结合 episode 级成败标注，以稀疏二值奖励训练策略，围绕包裹翻转是否成功进行优化。</p></div>
+      <div class="detail-subsection"><h3 class="detail-subsection-title">轻量 Chunk Actor-Critic 接管动作输出</h3><p class="detail-text">训练基于 MLP 的 Chunk Actor-Critic（<code>rlt_ac</code>），以紧凑表征学习动作块输出及其价值评价。部署时由轻量 Actor 直接生成动作块，绕开原有的逐步去噪动作生成链路，缩短动作输出路径，并将优化后的策略重新接入真机执行流程。</p></div>
+    </section>
+
+    <section class="detail-section" aria-labelledby="outcome-title">
+      <h2 class="detail-section-title" id="outcome-title"><span class="section-symbol" aria-hidden="true">03 /</span>工程总结与评测</h2>
+      <ul class="bullet-list">
+        <li><strong>完成 R1 Pro 真机采训推链路：</strong>贯通多视角数据采集、双臂状态 / 动作映射、π0.5 SFT、RTC 部署与本地结果标注。</li>
+        <li><strong>建立可持续迭代的反馈闭环：</strong>以自主执行得到的成败结果连接后续策略优化，让真机运行数据进入训练流程。</li>
+      </ul>
+      <p class="detail-text">两组策略各进行 30 次任务评测，记录如下：</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="策略评测记录，可横向滚动">
+        <table class="detail-table"><thead><tr><th scope="col">策略</th><th scope="col">成功次数 / 评测次数</th><th scope="col">成功率</th></tr></thead><tbody><tr><td>π0.5 SFT 基线</td><td>16/30</td><td>53.3%</td></tr><tr><td>Evo-RLT 策略</td><td>21/30</td><td>70.0%</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <nav class="project-pagination" aria-label="项目导航"><a href="index.html#projects">← 全部项目</a><a class="next-project" href="project1.html"><span>NEXT / 02</span>飞镖系统电控 ↗</a></nav>
+  </main>
+  <footer class="site-footer"><div class="footer-inner mono"><span>© 2026 卢城安 / LU CHENGAN</span><span>CONTROL · CODE · ROBOTICS</span><a href="#top">返回顶部 ↑</a></div></footer>
+  <button class="back-top" type="button" aria-label="返回顶部" hidden>↑</button>
+</body>
+</html>

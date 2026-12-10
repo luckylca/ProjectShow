@@ -104,19 +104,20 @@ try {
   await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
   await go('index.html');
   await viewport(1440, 1000);
-  check(await evaluate("document.querySelectorAll('.project-row').length === 4 && document.querySelectorAll('.document-row').length === 4"), 'four real projects and four documents render');
-  for (const [filter, expected] of [['embedded', 2], ['robotics', 2], ['vision', 1], ['all', 4]]) {
+  check(await evaluate("document.querySelectorAll('.project-row').length === 5 && document.querySelectorAll('.document-row').length === 2"), 'five real projects and two converted documents render');
+  for (const [filter, expected] of [['embedded', 2], ['robotics', 3], ['vision', 1], ['embodied', 1], ['all', 5]]) {
     await click(`[data-filter-group="projects"] [data-filter="${filter}"]`);
     check(await evaluate(`document.querySelectorAll('.project-row:not([hidden])').length === ${expected} && document.getElementById('project-count').textContent.startsWith('${String(expected).padStart(2,'0')}')`), `project filter ${filter} updates rows and count`);
   }
   await click('[data-filter-group="documents"] [data-filter="MD"]');
-  check(await evaluate("document.querySelectorAll('.document-row:not([hidden])').length === 4"), 'document format filter retains all Markdown notes');
+  check(await evaluate("document.querySelectorAll('.document-row:not([hidden])').length === 2"), 'document format filter retains both Markdown notes');
   await evaluate("scrollTo({top:0,behavior:'instant'})");
   await screenshot('portfolio-desktop.png');
 
-  for (let id = 1; id <= 4; id++) {
+  for (let id = 1; id <= 2; id++) {
     await click(`[data-document="${id}"]`);
-    check(await evaluate(`document.querySelector('dialog').open && document.getElementById('preview-project').getAttribute('href').endsWith('project${id}.html') && document.getElementById('preview-download').hasAttribute('download')`), `document ${id} opens with correct reading and download links`);
+    const reader = id === 1 ? 'proxy-recap' : 'pi05-robotwin';
+    check(await evaluate(`document.querySelector('dialog').open && document.getElementById('preview-project').getAttribute('href').endsWith('docs/${reader}.html') && document.getElementById('preview-download').hasAttribute('download')`), `document ${id} opens with correct reading and download links`);
     check(await evaluate("document.activeElement.closest('dialog') !== null"), 'native dialog moves focus inside');
     if (id === 1) {
       for (let tab = 0; tab < 5; tab++) {
@@ -127,7 +128,7 @@ try {
       await click('#preview-download');
       await until(async () => (await fs.readdir(downloads)).some(f => f.endsWith('.md')), 'Markdown download');
       const downloaded = (await fs.readdir(downloads)).find(f => f.endsWith('.md'));
-      check((await fs.readFile(join(downloads, downloaded))).equals(await fs.readFile(join(root, 'article', 'RoboMaster飞镖系统电控开发.md'))), 'downloaded Markdown exactly matches original');
+      check((await fs.readFile(join(downloads, downloaded))).equals(await fs.readFile(join(root, 'docs', 'proxy-recap.md'))), 'downloaded Markdown exactly matches converted document');
     }
     await key('Escape');
     await until(() => evaluate("!document.querySelector('dialog').open"), 'Escape closes modal');
@@ -149,7 +150,7 @@ try {
   await until(() => evaluate("location.pathname.endsWith('project2.html') && document.querySelector('.detail-hero') !== null"), 'project link navigation');
   check(true, 'project index link navigates to actual detail page');
 
-  for (let id = 1; id <= 4; id++) {
+  for (let id = 1; id <= 5; id++) {
     await go(`project${id}.html`);
     await until(() => evaluate("[...document.querySelectorAll('video')].every(v=>v.readyState >= 1 && !v.error)"), `project ${id} video metadata`);
     await evaluate("Promise.all([...document.querySelectorAll('video')].map(async v=>{ v.muted=true; await v.play(); }))");
@@ -161,7 +162,7 @@ try {
       check(await evaluate('document.documentElement.scrollWidth <= innerWidth'), `project ${id} has no horizontal overflow at ${width}px`);
     }
     check(await evaluate("[...document.querySelectorAll('video')].every(v=>v.controls && v.hasAttribute('playsinline'))"), `project ${id} retains playable native video controls`);
-    check(await evaluate(`document.querySelector('.next-project').getAttribute('href') === 'project${id % 4 + 1}.html'`), `project ${id} links to next project`);
+    check(await evaluate(`document.querySelector('.next-project').getAttribute('href') === 'project${id % 5 + 1}.html'`), `project ${id} links to next project`);
     if (id === 2) await screenshot('portfolio-project-desktop.png');
     if (id === 1) {
       await viewport(390, 844);
@@ -178,7 +179,7 @@ try {
   await send('Emulation.setScriptExecutionDisabled', { value: true });
   await send('Page.reload');
   await until(() => evaluate("document.readyState === 'complete' && !document.documentElement.classList.contains('js-ready')"), 'no-JavaScript reload');
-  check(await evaluate("[...document.querySelectorAll('.no-js-download')].every(a=>getComputedStyle(a).display!=='none') && document.querySelectorAll('.project-row:not([hidden])').length===4"), 'no-JavaScript fallback exposes all projects and original downloads');
+  check(await evaluate("[...document.querySelectorAll('.no-js-download')].every(a=>getComputedStyle(a).display!=='none') && document.querySelectorAll('.project-row:not([hidden])').length===5"), 'no-JavaScript fallback exposes all projects and original downloads');
   check(errors.length === 0, 'no browser JavaScript exceptions: ' + errors.join(', '));
   console.log('All Swiss portfolio browser checks passed.');
 } finally {
